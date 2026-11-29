@@ -149,7 +149,6 @@ Effort levels come from the model catalogue as `supported_reasoning_levels` (or 
 
 The same model-selection rules should work everywhere. **Codex** is implemented as described above; planned implementation and support also includes:
 
-- **Codex**
 - **Claude Code**
 - **Antigravity**
 - **Cline**
