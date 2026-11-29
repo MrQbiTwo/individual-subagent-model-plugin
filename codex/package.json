@@ -1,6 +1,6 @@
 {
   "name": "codex-individual-subagent-model-plugin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Per-subagent model routing for the Codex CLI/app, built on the repo-root universal core.",
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,9 @@
     "#universal/*": "./dist/universal/*.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "plugin.json",
+    "skills"
   ],
   "devDependencies": {
     "typescript": "^7.0.2",

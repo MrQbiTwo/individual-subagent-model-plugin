@@ -69,6 +69,8 @@ npm run build --prefix codex
 
 Both OpenCode commands first emit the universal core declarations into `opencode/dist/universal/`, then compile the OpenCode adapters into `opencode/dist/`. `build` emits compiled JavaScript and declarations; `typecheck` runs the same compilers without emitting files. The Codex package builds from its own `codex/package.json`.
 
+The Codex folder also contains a local development marketplace at `codex/.agents/plugins/marketplace.json`. It still works when you build and test from a source checkout. Public installs do not use that file: users register the repository marketplace named `individual-subagent-model` and add the plugin `individual-subagent-model@individual-subagent-model` from it, as described in the Installation section of [README.md](README.md).
+
 Run the full suite with the native runner for your platform:
 
 ```sh
