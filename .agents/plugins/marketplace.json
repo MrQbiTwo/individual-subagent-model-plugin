@@ -1,0 +1,21 @@
+{
+  "name": "individual-subagent-model",
+  "interface": {
+    "displayName": "Individual Subagent Model"
+  },
+  "plugins": [
+    {
+      "name": "individual-subagent-model",
+      "source": {
+        "source": "npm",
+        "package": "codex-individual-subagent-model-plugin",
+        "version": "1.0.1"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

@@ -85,6 +85,19 @@ OpenCode resolves the package from npm on startup. You can also install it expli
 npm install -g opencode-individual-subagent-model-plugin
 ```
 
+For Codex, npm is the distribution channel: the published package is `codex-individual-subagent-model-plugin@1.0.1`. Register the public repository marketplace, whose root-level catalog is named `individual-subagent-model`, then add the plugin with the id `individual-subagent-model`:
+
+```sh
+codex plugin marketplace add MrQbiTwo/individual-subagent-model-plugin
+codex plugin add individual-subagent-model@individual-subagent-model
+```
+
+Verify the installation with:
+
+```sh
+codex plugin list --available -m individual-subagent-model --json
+```
+
 To build and install from a source checkout, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Usage example
