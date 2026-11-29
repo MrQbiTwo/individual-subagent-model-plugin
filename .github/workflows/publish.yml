@@ -88,6 +88,20 @@ jobs:
           path: opencode/dist/
           if-no-files-found: error
 
+      - name: Install dependencies and build Codex
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --prefix codex
+          npm run build --prefix codex
+
+      - name: Upload the built Codex package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codex-package
+          path: codex/dist/
+          if-no-files-found: error
+
   test-cross-platform:
     name: release-test (${{ matrix.os }})
     needs: [resolve-ref, build]
@@ -204,18 +218,36 @@ jobs:
           name: package
           path: opencode/dist
 
-      - name: Verify tag matches package SemVer
+      - name: Download the built Codex package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: codex-package
+          path: codex/dist
+
+      # The two packages may be released independently: a tag only has to
+      # match one of them, and only that package is published below.
+      - name: Verify tag matches a release package SemVer
+        id: version_gate
         shell: bash
         env:
           REF: ${{ needs.resolve-ref.outputs.ref }}
         run: |
           set -euo pipefail
-          pkg_version="$(node -p "require('./opencode/package.json').version")"
-          test "$pkg_version" = "$REF" || test "v$pkg_version" = "$REF" || {
-            echo "Tag $REF does not match package version $pkg_version" >&2
+          opencode_version="$(node -p "require('./opencode/package.json').version")"
+          codex_version="$(node -p "require('./codex/package.json').version")"
+          matches() { test "$1" = "$REF" || test "v$1" = "$REF"; }
+          if matches "$opencode_version"; then
+            echo "opencode=true" >> "$GITHUB_OUTPUT"
+            echo "Release $REF matches OpenCode package version $opencode_version"
+          fi
+          if matches "$codex_version"; then
+            echo "codex=true" >> "$GITHUB_OUTPUT"
+            echo "Release $REF matches Codex package version $codex_version"
+          fi
+          if ! matches "$opencode_version" && ! matches "$codex_version"; then
+            echo "Tag $REF does not match either package version" >&2
             exit 1
-          }
-          echo "Release $REF matches package version $pkg_version"
+          fi
 
       # SemVer forbids modifying a published version, so a retried run skips
       # npm publish when this exact version is already on the registry.
@@ -233,13 +265,37 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Check whether the Codex version is already published
+        id: codex_publish_check
+        shell: bash
+        env:
+          PACKAGE_NAME: codex-individual-subagent-model-plugin
+        run: |
+          version="$(node -p "require('./codex/package.json').version")"
+          if npm view "$PACKAGE_NAME@$version" version >/dev/null 2>&1; then
+            echo "Already published: $PACKAGE_NAME@$version"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish to npm via npm token authentication
-        if: steps.publish_check.outputs.publish == 'true'
+        if: steps.publish_check.outputs.publish == 'true' && steps.version_gate.outputs.opencode == 'true'
         shell: bash
         working-directory: ./opencode
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         # The user explicitly chose npm token authentication for this job.
+        # zizmor: ignore[use-trusted-publishing]
+        run: npm publish --access public
+
+      - name: Publish Codex to npm via npm token authentication
+        if: steps.codex_publish_check.outputs.publish == 'true' && steps.version_gate.outputs.codex == 'true'
+        shell: bash
+        working-directory: ./codex
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # Use the same repository token as the OpenCode package; no OIDC.
         # zizmor: ignore[use-trusted-publishing]
         run: npm publish --access public
 

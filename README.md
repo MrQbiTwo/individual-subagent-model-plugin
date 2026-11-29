@@ -96,7 +96,18 @@ OpenCode resolves the package from npm on startup. You can also install it expli
 npm install -g opencode-individual-subagent-model-plugin
 ```
 
-For Codex, register the repository's `codex/` directory as a local marketplace with `codex plugin marketplace add <path-to-repo>/codex`, then run `codex plugin add individual-subagent-model@individual-subagent-model-local`. Verify with `codex plugin list -m individual-subagent-model-local --json`.
+For Codex, npm is the distribution channel: the published package is `codex-individual-subagent-model-plugin@1.0.1`. Register the public repository marketplace, whose root-level catalog is named `individual-subagent-model`, then add the plugin with the id `individual-subagent-model`:
+
+```sh
+codex plugin marketplace add MrQbiTwo/individual-subagent-model-plugin
+codex plugin add individual-subagent-model@individual-subagent-model
+```
+
+Verify the installation with:
+
+```sh
+codex plugin list --available -m individual-subagent-model --json
+```
 
 To build and install from a source checkout, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -109,6 +120,41 @@ A prompt can name the model, provider, and effort for each subagent:
 The primary model matches these names against the live catalog, checks the allowlist, and launches each subagent with the resulting permitted model. If a name is unknown or not permitted, a built-in free model is used instead. You can also set a default model for an agent in a config file (see [Configuration](#configuration)) and omit the model from the prompt.
 
 All model permissions come from the JSON files described in [Configuration](#configuration).
+
+## Codex support
+
+**Individual Subagent Model** also has a `codex/` package that applies the same rules to the Codex CLI and Codex app. It targets **Codex CLI and app 0.153.4** and has also been verified against 0.172.0 (the bundled catalog field shape is unchanged); check `codex --version` before use so that the behavior below matches your installed version.
+
+From the repository root, install dependencies and build that package:
+
+```sh
+npm install --prefix codex
+npm run build --prefix codex
+```
+
+The allowlist lives in the very same `global.json` / `projects/<key>.json` files described in [Configuration](#configuration). There is no second rule format: edit those files and the Codex integration applies the next call. The offline contract tests cover the wiring without an account, so **no Codex subscription is required** to run them.
+
+### Provider configuration
+
+Codex reads providers from `config.toml` in `[model_providers.<id>]` entries. A custom entry declares a wire protocol and an environment variable name:
+
+```toml
+[model_providers.my_provider]
+base_url = "https://example.invalid/v1"
+wire_api = "responses"
+env_key = "MY_PROVIDER_API_KEY"
+```
+
+`wire_api = "responses"` is required: Codex talks to these providers through the Responses API, not the chat-completions API. `env_key` holds the **NAME of an environment variable**, never a secret — put the actual credential in your environment, not in `config.toml` or in the repository. The IDs `openai`, `ollama`, `lmstudio`, `amazon-bedrock`, `amazon-bedrock-runtime` and `gcp` are built-in reserved provider IDs in Codex; leave them to Codex instead of redefining them for custom endpoints.
+
+Effort levels come from the model catalogue as `supported_reasoning_levels` (or the equivalent per-model variant IDs). Use the same effort/variant IDs that appear after `#variant` in the shared config, so a reference such as `my_provider/model#high` resolves to the same level on both hosts.
+
+### How selection reaches Codex
+
+- A `codex exec` run accepts `-m` and `-c` overrides; whichever model they select is still checked against the allowlist.
+- A per-subagent provider override is **not supported** by Codex: agent files inherit the parent provider, so different subagents cannot select different providers there.
+- The hooks are **observational** — they report the model a run actually used and never rewrite prompts or config.
+- Rules are re-read for each call, so edits apply without a restart, just as with the OpenCode host.
 
 ## Future plans
 
